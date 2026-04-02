@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CapAI — AI Content Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Cabinet+Grotesk:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #050508;
+  --s1: #0d0d14;
+  --s2: #12121c;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --p1: #7c5cfc;
+  --p2: #fc5c7d;
+  --p3: #f9c74f;
+  --p4: #43e97b;
+  --text: #f4f3ff;
+  --muted: #6b6a8a;
+  --glow1: rgba(124,92,252,0.3);
+  --glow2: rgba(252,92,125,0.2);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Cabinet Grotesk',sans-serif;
+  min-height:100vh;overflow-x:hidden;
+}
+
+/* ANIMATED BG */
+.bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.18;animation:orbFloat 12s ease-in-out infinite}
+.orb1{width:500px;height:500px;background:var(--p1);top:-100px;left:-100px;animation-delay:0s}
+.orb2{width:400px;height:400px;background:var(--p2);bottom:-100px;right:-100px;animation-delay:-4s}
+.orb3{width:300px;height:300px;background:var(--p3);top:40%;left:50%;animation-delay:-8s}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-20px) scale(1.05)}66%{transform:translate(-20px,30px) scale(0.95)}}
+
+/* NOISE TEXTURE */
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:1;opacity:0.4}
+
+.wrap{position:relative;z-index:2;max-width:900px;margin:0 auto;padding:0 1.2rem 5rem}
+
+/* NAV */
+nav{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:1.2rem 0;position:sticky;top:0;
+  background:rgba(5,5,8,0.85);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);z-index:100;
+  margin-bottom:0;
+}
+.nav-inner{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:900px;margin:0 auto;padding:0 1.2rem}
+.logo-mark{
+  font-family:'Clash Display',sans-serif;font-weight:700;font-size:1.6rem;
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:-0.5px;
+}
+.nav-ceo{font-size:0.75rem;color:var(--muted);border:1px solid var(--border2);border-radius:20px;padding:0.3rem 0.8rem}
+.nav-ceo strong{color:var(--p3)}
+.pro-btn{
+  padding:0.5rem 1.2rem;border-radius:10px;border:none;
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  color:#fff;font-family:'Cabinet Grotesk',sans-serif;font-weight:700;
+  font-size:0.85rem;cursor:pointer;transition:all 0.2s;
+  box-shadow:0 4px 20px var(--glow1);
+}
+.pro-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px var(--glow1)}
+
+/* HERO */
+.hero{text-align:center;padding:4rem 0 3rem;animation:fadeUp 0.7s ease both}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  background:rgba(124,92,252,0.12);border:1px solid rgba(124,92,252,0.3);
+  border-radius:20px;padding:0.4rem 1rem;font-size:0.8rem;
+  color:var(--p1);font-weight:600;margin-bottom:1.5rem;letter-spacing:0.5px;
+}
+.pulse-dot{width:7px;height:7px;background:var(--p4);border-radius:50%;animation:pulse 1.5s infinite}
+.hero h1{
+  font-family:'Clash Display',sans-serif;font-weight:700;
+  font-size:clamp(2.5rem,8vw,4.5rem);line-height:1.05;
+  letter-spacing:-2px;margin-bottom:1rem;
+}
+.hero h1 span{
+  background:linear-gradient(135deg,var(--p1) 0%,var(--p2) 50%,var(--p3) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero p{color:var(--muted);font-size:1.1rem;max-width:500px;margin:0 auto 2rem;line-height:1.6}
+.hero-stats{display:flex;justify-content:center;gap:2.5rem;flex-wrap:wrap}
+.hstat{text-align:center}
+.hstat-n{font-family:'Clash Display',sans-serif;font-weight:700;font-size:1.8rem;background:linear-gradient(135deg,var(--p3),var(--p2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hstat-l{font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+
+/* PLATFORM TABS */
+.platform-tabs{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0.6rem;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:18px;padding:8px;margin-bottom:1.5rem;
+  animation:fadeUp 0.7s 0.1s ease both;
+}
+.ptab{
+  padding:0.8rem 0.5rem;border:none;border-radius:12px;
+  background:transparent;color:var(--muted);
+  font-family:'Cabinet Grotesk',sans-serif;font-size:0.85rem;font-weight:600;
+  cursor:pointer;transition:all 0.25s;display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.ptab .picon{font-size:1.3rem}
+.ptab.active{
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  color:#fff;box-shadow:0 4px 20px var(--glow1);
+}
+.ptab:not(.active):hover{background:var(--border);color:var(--text)}
+
+/* MAIN CARD */
+.main-card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:24px;padding:2rem;
+  animation:fadeUp 0.7s 0.2s ease both;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+}
+
+/* FREE USES BAR */
+.uses-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0.75rem 1rem;
+  background:linear-gradient(135deg,rgba(124,92,252,0.08),rgba(252,92,125,0.08));
+  border:1px solid rgba(124,92,252,0.2);
+  border-radius:14px;margin-bottom:1.5rem;font-size:0.85rem;
+}
+.uses-bar span{color:var(--p3);font-weight:700;cursor:pointer}
+.uses-bar small{color:var(--muted)}
+
+/* LABELS */
+.field{margin-bottom:1.3rem}
+.flabel{display:block;font-size:0.75rem;color:var(--muted);font-weight:700;margin-bottom:0.6rem;letter-spacing:1px;text-transform:uppercase}
+
+/* LANG PILLS */
+.lang-row{display:flex;gap:0.5rem;flex-wrap:wrap}
+.lpill{
+  padding:0.45rem 1.1rem;border-radius:30px;border:1px solid var(--border2);
+  background:transparent;color:var(--muted);font-size:0.85rem;font-weight:600;
+  cursor:pointer;font-family:'Cabinet Grotesk',sans-serif;transition:all 0.2s;
+}
+.lpill.active{background:linear-gradient(135deg,rgba(124,92,252,0.2),rgba(252,92,125,0.2));border-color:var(--p1);color:var(--text)}
+
+/* TEXTAREA */
+textarea,select{
+  width:100%;background:var(--bg);border:1px solid var(--border2);
+  border-radius:14px;color:var(--text);
+  font-family:'Cabinet Grotesk',sans-serif;font-size:0.95rem;
+  padding:0.9rem 1.1rem;outline:none;transition:all 0.2s;
+}
+textarea{resize:vertical;min-height:120px;line-height:1.6}
+textarea:focus,select:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,92,252,0.15)}
+select option{background:var(--s2)}
+
+/* GRID */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+
+/* TONE CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:0.5rem}
+.chip{
+  padding:0.4rem 1rem;border-radius:20px;border:1px solid var(--border2);
+  font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;
+  background:transparent;color:var(--muted);font-family:'Cabinet Grotesk',sans-serif;
+}
+.chip.active{background:rgba(124,92,252,0.15);border-color:var(--p1);color:var(--p1)}
+.chip:not(.active):hover{border-color:var(--border2);color:var(--text)}
+
+/* GENERATE BUTTON */
+.gen-btn{
+  width:100%;padding:1.1rem;border:none;border-radius:16px;
+  background:linear-gradient(135deg,var(--p1) 0%,var(--p2) 100%);
+  color:#fff;font-family:'Clash Display',sans-serif;font-size:1.1rem;font-weight:600;
+  cursor:pointer;letter-spacing:0.3px;
+  box-shadow:0 8px 30px var(--glow1);
+  transition:all 0.2s;position:relative;overflow:hidden;
+}
+.gen-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--p2) 0%,var(--p1) 100%);
+  opacity:0;transition:opacity 0.3s;
+}
+.gen-btn:hover{transform:translateY(-3px);box-shadow:0 14px 40px var(--glow1)}
+.gen-btn:hover::before{opacity:1}
+.gen-btn:active{transform:translateY(0)}
+.gen-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.gen-btn span,.gen-btn .spin{position:relative;z-index:1}
+.gen-btn .spin{display:none;width:20px;height:20px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto}
+.gen-btn.loading .btn-t{display:none}
+.gen-btn.loading .spin{display:block}
+
+/* ERROR */
+.err{color:#fc5c7d;font-size:0.85rem;margin-top:0.8rem;display:none;padding:0.75rem 1rem;background:rgba(252,92,125,0.08);border-radius:12px;border:1px solid rgba(252,92,125,0.2)}
+.err.show{display:block}
+
+/* OUTPUT */
+.output{
+  margin-top:1.5rem;background:var(--bg);border:1px solid var(--border2);
+  border-radius:18px;overflow:hidden;display:none;
+}
+.output.show{display:block;animation:fadeUp 0.4s ease}
+.out-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0.9rem 1.3rem;background:var(--s2);border-bottom:1px solid var(--border);
+}
+.out-title{font-family:'Clash Display',sans-serif;font-size:0.95rem;font-weight:600;background:linear-gradient(135deg,var(--p3),var(--p2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.copy-btn{
+  padding:0.4rem 1rem;border-radius:8px;border:1px solid var(--border2);
+  background:transparent;color:var(--muted);font-size:0.8rem;cursor:pointer;
+  font-family:'Cabinet Grotesk',sans-serif;font-weight:600;transition:all 0.2s;
+}
+.copy-btn:hover{border-color:var(--p1);color:var(--p1)}
+.copy-btn.done{border-color:var(--p4);color:var(--p4)}
+.out-body{padding:1.3rem;font-size:0.95rem;line-height:1.8;white-space:pre-wrap;color:var(--text)}
+
+/* PRICING */
+.sec-title{font-family:'Clash Display',sans-serif;font-size:2rem;font-weight:700;text-align:center;margin-bottom:0.5rem;margin-top:4rem;letter-spacing:-1px}
+.sec-sub{text-align:center;color:var(--muted);margin-bottom:2rem;font-size:0.95rem}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.plan{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:22px;padding:2rem;position:relative;transition:all 0.3s;
+}
+.plan:hover{transform:translateY(-4px);border-color:var(--border2)}
+.plan.hot{border-color:rgba(124,92,252,0.4);background:linear-gradient(135deg,rgba(124,92,252,0.06),rgba(252,92,125,0.04))}
+.hot-tag{
+  position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  color:#fff;font-size:0.72rem;font-weight:800;font-family:'Clash Display',sans-serif;
+  padding:0.3rem 1rem;border-radius:20px;letter-spacing:1px;white-space:nowrap;
+}
+.plan-name{font-family:'Clash Display',sans-serif;font-weight:600;font-size:1rem;margin-bottom:0.4rem;color:var(--muted)}
+.plan-price{font-family:'Clash Display',sans-serif;font-weight:700;font-size:2.2rem;letter-spacing:-1px;margin-bottom:1rem}
+.plan-price small{font-size:0.9rem;color:var(--muted);font-weight:400}
+.plan-price.grad{background:linear-gradient(135deg,var(--p3),var(--p2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.feats{list-style:none;margin-bottom:1.8rem}
+.feats li{font-size:0.88rem;color:var(--muted);padding:0.35rem 0;display:flex;align-items:center;gap:0.5rem}
+.feats li::before{content:'✦';color:var(--p4);font-size:0.7rem}
+.plan-cta{
+  width:100%;padding:0.8rem;border-radius:12px;border:none;
+  font-family:'Cabinet Grotesk',sans-serif;font-weight:700;font-size:0.9rem;cursor:pointer;transition:all 0.2s;
+}
+.plan-cta.free-cta{background:transparent;border:1px solid var(--border2);color:var(--muted)}
+.plan-cta.free-cta:hover{border-color:var(--text);color:var(--text)}
+.plan-cta.paid-cta{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;box-shadow:0 6px 20px var(--glow1)}
+.plan-cta.paid-cta:hover{transform:translateY(-2px);box-shadow:0 10px 30px var(--glow1)}
+
+/* FOUNDER */
+.founder{
+  text-align:center;margin-top:4rem;padding:3rem 2rem;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:24px;position:relative;overflow:hidden;
+}
+.founder::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 0%,rgba(124,92,252,0.1),transparent);
+  pointer-events:none;
+}
+.founder-av{
+  width:80px;height:80px;border-radius:50%;
+  background:linear-gradient(135deg,var(--p1),var(--p2),var(--p3));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Clash Display',sans-serif;font-weight:700;font-size:2rem;
+  margin:0 auto 1.2rem;box-shadow:0 8px 30px var(--glow1);
+  position:relative;z-index:1;
+}
+.founder-name{font-family:'Clash Display',sans-serif;font-weight:700;font-size:1.6rem;letter-spacing:-0.5px;position:relative;z-index:1}
+.founder-role{
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  font-size:0.9rem;font-weight:700;margin-top:0.3rem;position:relative;z-index:1;
+}
+.founder-q{color:var(--muted);font-size:0.95rem;max-width:420px;margin:1rem auto 0;line-height:1.7;font-style:italic;position:relative;z-index:1}
+
+/* PAYMENT MODAL */
+.modal-bg{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.85);z-index:500;
+  align-items:center;justify-content:center;backdrop-filter:blur(10px);
+}
+.modal-bg.open{display:flex}
+.modal{
+  background:var(--s2);border:1px solid var(--border2);
+  border-radius:28px;padding:2.5rem;max-width:420px;width:92%;
+  text-align:center;animation:popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes popIn{from{opacity:0;transform:scale(0.85)}to{opacity:1;transform:scale(1)}}
+.modal-icon{font-size:3rem;margin-bottom:1rem}
+.modal h2{font-family:'Clash Display',sans-serif;font-weight:700;font-size:1.6rem;letter-spacing:-0.5px;margin-bottom:0.5rem}
+.modal p{color:var(--muted);font-size:0.9rem;line-height:1.6;margin-bottom:1.5rem}
+.modal-price{font-family:'Clash Display',sans-serif;font-size:2.5rem;font-weight:700;background:linear-gradient(135deg,var(--p3),var(--p2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:1.5rem}
+.modal-price small{font-size:1rem;color:var(--muted);font-weight:400}
+
+/* UPI PAYMENT BOX */
+.upi-box{
+  background:var(--bg);border:1px solid var(--border2);
+  border-radius:18px;padding:1.5rem;margin-bottom:1rem;
+}
+.upi-title{font-weight:700;font-size:0.9rem;color:var(--p3);margin-bottom:1rem}
+.upi-id-display{
+  background:rgba(124,92,252,0.1);border:1px solid rgba(124,92,252,0.3);
+  border-radius:12px;padding:0.8rem 1rem;font-size:1rem;font-weight:700;
+  color:var(--text);letter-spacing:1px;margin-bottom:0.8rem;word-break:break-all;
+}
+.upi-steps{text-align:left;font-size:0.82rem;color:var(--muted);line-height:1.9}
+.upi-steps span{color:var(--text);font-weight:600}
+
+.whatsapp-btn{
+  width:100%;padding:0.9rem;border-radius:14px;border:none;
+  background:linear-gradient(135deg,#25d366,#128c7e);
+  color:#fff;font-family:'Cabinet Grotesk',sans-serif;font-weight:700;
+  font-size:0.95rem;cursor:pointer;transition:all 0.2s;margin-bottom:0.8rem;
+}
+.whatsapp-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(37,211,102,0.3)}
+.modal-close{
+  background:transparent;border:1px solid var(--border2);color:var(--muted);
+  width:100%;padding:0.7rem;border-radius:12px;cursor:pointer;
+  font-family:'Cabinet Grotesk',sans-serif;font-size:0.9rem;transition:all 0.2s;
+}
+.modal-close:hover{border-color:var(--text);color:var(--text)}
+.secure-note{font-size:0.75rem;color:var(--muted);margin-top:0.8rem}
+
+/* FOOTER */
+footer{text-align:center;margin-top:3rem;color:var(--muted);font-size:0.82rem;padding-bottom:2rem}
+footer span{background:linear-gradient(135deg,var(--p1),var(--p2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+
+@media(max-width:600px){
+  .two-col,.plans{grid-template-columns:1fr}
+  .hero h1{font-size:2.2rem;letter-spacing:-1px}
+  .platform-tabs{grid-template-columns:repeat(2,1fr)}
+  .ptab .pname{display:none}
+  .nav-ceo{display:none}
+  .hero-stats{gap:1.5rem}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo-mark">CapAI</div>
+    <div class="nav-ceo">CEO & Founder: <strong>Yunus Khan</strong></div>
+    <button class="pro-btn" onclick="openModal()">⚡ Go Pro — ₹299</button>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge"><div class="pulse-dot"></div> AI-Powered Content Generator</div>
+  <h1>Create <span>Viral Content</span><br/>in Seconds</h1>
+  <p>Instagram captions, YouTube titles, tweets & blog intros — generated by AI in Hindi, English & Hinglish</p>
+  <div class="hero-stats">
+    <div class="hstat"><div class="hstat-n">50K+</div><div class="hstat-l">Generated</div></div>
+    <div class="hstat"><div class="hstat-n">3</div><div class="hstat-l">Languages</div></div>
+    <div class="hstat"><div class="hstat-n">4</div><div class="hstat-l">Platforms</div></div>
+    <div class="hstat"><div class="hstat-n">Free</div><div class="hstat-l">To Start</div></div>
+  </div>
+</div>
+
+<!-- PLATFORM TABS -->
+<div class="platform-tabs">
+  <button class="ptab active" onclick="switchTab('instagram',this)">
+    <span class="picon">📸</span><span class="pname">Instagram</span>
+  </button>
+  <button class="ptab" onclick="switchTab('youtube',this)">
+    <span class="picon">▶️</span><span class="pname">YouTube</span>
+  </button>
+  <button class="ptab" onclick="switchTab('twitter',this)">
+    <span class="picon">𝕏</span><span class="pname">Twitter</span>
+  </button>
+  <button class="ptab" onclick="switchTab('blog',this)">
+    <span class="picon">✍️</span><span class="pname">Blog</span>
+  </button>
+</div>
+
+<!-- MAIN CARD -->
+<div class="main-card">
+
+  <div class="uses-bar">
+    <small>Free uses today: <strong id="usesLeft" style="color:var(--p3)">5</strong>/5</small>
+    <span onclick="openModal()">Unlimited → Go Pro ✨</span>
+  </div>
+
+  <div class="field">
+    <label class="flabel">Language / Bhasha</label>
+    <div class="lang-row">
+      <button class="lpill active" onclick="setLang('English',this)">🇬🇧 English</button>
+      <button class="lpill" onclick="setLang('Hindi',this)">🇮🇳 हिंदी</button>
+      <button class="lpill" onclick="setLang('Hinglish',this)">🔀 Hinglish</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="flabel" id="topicLabel">Topic / Post Idea</label>
+    <textarea id="topic" placeholder="e.g. My morning skincare routine, Goa travel vlog, iPhone 16 review..."></textarea>
+  </div>
+
+  <div class="two-col">
+    <div class="field">
+      <label class="flabel">Tone / Andaz</label>
+      <div class="chips">
+        <button class="chip active" onclick="setTone('Engaging',this)">🔥 Engaging</button>
+        <button class="chip" onclick="setTone('Funny',this)">😄 Funny</button>
+        <button class="chip" onclick="setTone('Professional',this)">💼 Pro</button>
+        <button class="chip" onclick="setTone('Viral',this)">🚀 Viral</button>
+        <button class="chip" onclick="setTone('Emotional',this)">💙 Emotional</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="flabel">Variations</label>
+      <select id="count">
+        <option value="1">1 variation</option>
+        <option value="3" selected>3 variations</option>
+        <option value="5">5 variations</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="gen-btn" id="genBtn" onclick="generate()">
+    <span class="btn-t">✨ Generate Now</span>
+    <div class="spin"></div>
+  </button>
+
+  <div class="err" id="errMsg"></div>
+
+  <div class="output" id="outputBox">
+    <div class="out-head">
+      <span class="out-title" id="outLabel">Generated Content</span>
+      <button class="copy-btn" id="copyBtn" onclick="copyOut()">Copy All</button>
+    </div>
+    <div class="out-body" id="outBody"></div>
+  </div>
+
+</div>
+
+<!-- PRICING -->
+<div class="sec-title">Simple Pricing 💰</div>
+<p class="sec-sub">Start free. Upgrade when you're ready.</p>
+<div class="plans">
+  <div class="plan">
+    <div class="plan-name">FREE</div>
+    <div class="plan-price">₹0 <small>/month</small></div>
+    <ul class="feats">
+      <li>5 generations per day</li>
+      <li>All 4 platforms</li>
+      <li>Hindi, English, Hinglish</li>
+      <li>All tone options</li>
+    </ul>
+    <button class="plan-cta free-cta">Current Plan</button>
+  </div>
+  <div class="plan hot">
+    <div class="hot-tag">🔥 MOST POPULAR</div>
+    <div class="plan-name">PRO</div>
+    <div class="plan-price grad">₹299 <small>/month</small></div>
+    <ul class="feats">
+      <li>Unlimited generations</li>
+      <li>All platforms + LinkedIn</li>
+      <li>Priority AI responses</li>
+      <li>Download as text file</li>
+      <li>WhatsApp support</li>
+    </ul>
+    <button class="plan-cta paid-cta" onclick="openModal()">⚡ Upgrade Now</button>
+  </div>
+</div>
+
+<!-- FOUNDER -->
+<div class="founder">
+  <div class="founder-av">YK</div>
+  <div class="founder-name">Yunus Khan</div>
+  <div class="founder-role">Founder & CEO — CapAI</div>
+  <p class="founder-q">"I built CapAI so every Indian creator can make world-class content in their own language — fast, free, and powerful."</p>
+</div>
+
+<footer>© 2024 CapAI — Built with ❤️ by <span>Yunus Khan</span></footer>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-icon">⚡</div>
+    <h2>Upgrade to Pro</h2>
+    <p>Unlimited AI generations, all platforms, priority support. Best investment for creators!</p>
+    <div class="modal-price">₹299 <small>/month</small></div>
+
+    <div class="upi-box">
+      <div class="upi-title">📱 Pay via UPI / Paytm</div>
+      <div class="upi-id-display">9421554413@ptyes</div>
+      <div class="upi-steps">
+        1. <span>Paytm / PhonePe / GPay</span> open karo<br/>
+        2. UPI ID se <span>₹299 bhejo</span><br/>
+        3. Screenshot le lo<br/>
+        4. Neeche WhatsApp pe bhejo → <span>Pro access milega!</span>
+      </div>
+    </div>
+
+    <button class="whatsapp-btn" onclick="openWhatsApp()">
+      💬 Payment Screenshot WhatsApp karo
+    </button>
+    <button class="modal-close" onclick="closeModal()">Maybe later</button>
+    <p class="secure-note">🔒 Manual verification — 15 min mein Pro activate hoga</p>
+  </div>
+</div>
+
+<script>
+let tab = 'instagram', lang = 'English', tone = 'Engaging', uses = 5, isPro = false;
+
+const placeholders = {
+  instagram: 'e.g. Morning skincare routine, Gym transformation, Goa travel vlog...',
+  youtube: 'e.g. iPhone 16 Pro review, Budget travel tips, Learn Python in 1 hour...',
+  twitter: 'e.g. Productivity hack I discovered, Hot take on AI, Startup lesson...',
+  blog: 'e.g. How to save money as student, Top 5 productivity apps, Meal prep guide...'
+};
+
+const labels = {
+  instagram: '📸 Instagram Captions',
+  youtube: '▶️ YouTube Content',
+  twitter: '𝕏 Viral Tweets',
+  blog: '✍️ Blog Intros'
+};
+
+const prompts = {
+  instagram: (t,to,l,c) => `You are an expert Instagram content creator. Generate ${c} unique, ${to.toLowerCase()} Instagram captions for: "${t}". Language: ${l}. Each caption: relevant emojis, 6-8 hashtags at end. Number each variation. Make them scroll-stopping and engaging.`,
+  youtube: (t,to,l,c) => `You are a top YouTube SEO expert. For topic: "${t}", generate ${c} variations. Each: click-worthy title (max 60 chars), compelling 2-3 sentence description, 8 relevant tags. Language: ${l}. Tone: ${to}. Number each clearly.`,
+  twitter: (t,to,l,c) => `You are a viral Twitter/X strategist. Generate ${c} tweet variations about: "${t}". Language: ${l}. Tone: ${to}. Each under 280 chars, punchy and shareable. Number each one clearly.`,
+  blog: (t,to,l,c) => `You are a professional blogger. Write ${c} compelling blog intro paragraphs (3-4 sentences) for: "${t}". Language: ${l}. Tone: ${to}. Hook the reader immediately. Number each variation.`
+};
+
+function switchTab(t, btn) {
+  tab = t;
+  document.querySelectorAll('.ptab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('topic').placeholder = placeholders[t];
+  hideOut();
+}
+
+function setLang(l, btn) {
+  lang = l;
+  document.querySelectorAll('.lpill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function setTone(t, btn) {
+  tone = t;
+  document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function hideOut() {
+  document.getElementById('outputBox').classList.remove('show');
+  document.getElementById('errMsg').classList.remove('show');
+}
+
+async function generate() {
+  if (!isPro && uses <= 0) { openModal(); return; }
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) { showErr('Bhai, topic toh daalo! 😅'); return; }
+  const count = document.getElementById('count').value;
+  const btn = document.getElementById('genBtn');
+  btn.classList.add('loading'); btn.disabled = true;
+  hideOut();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompts[tab](topic, tone, lang, count) }]
+      })
+    });
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    const text = data.content.map(b => b.text || '').join('');
+    document.getElementById('outLabel').textContent = labels[tab];
+    document.getElementById('outBody').textContent = text;
+    document.getElementById('outputBox').classList.add('show');
+    document.getElementById('copyBtn').textContent = 'Copy All';
+    document.getElementById('copyBtn').classList.remove('done');
+    if (!isPro) { uses--; document.getElementById('usesLeft').textContent = uses; }
+  } catch(e) {
+    showErr('Kuch gadbad ho gayi! Thodi der baad try karo. 🙏');
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('errMsg');
+  el.textContent = msg; el.classList.add('show');
+}
+
+function copyOut() {
+  navigator.clipboard.writeText(document.getElementById('outBody').textContent).then(() => {
+    const b = document.getElementById('copyBtn');
+    b.textContent = '✓ Copied!'; b.classList.add('done');
+    setTimeout(() => { b.textContent = 'Copy All'; b.classList.remove('done'); }, 2000);
+  });
+}
+
+function openModal() { document.getElementById('modalBg').classList.add('open'); }
+function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+document.getElementById('modalBg').addEventListener('click', e => { if(e.target === e.currentTarget) closeModal(); });
+
+function openWhatsApp() {
+  window.open('https://wa.me/919421554413?text=Hi%20Yunus%20bhai!%20Maine%20CapAI%20Pro%20ke%20liye%20%E2%82%B9299%20pay%20kar%20diya.%20Screenshot%20attach%20kar%20raha%20hoon.', '_blank');
+}
+</script>
+</body>
+</html>
